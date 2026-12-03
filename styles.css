@@ -1,0 +1,99 @@
+:root {
+  --fondo: #fafafa;
+  --texto: #111111;
+  --suave: #6b6b6b;
+  --borde: #e4e4e4;
+  --tarjeta: #ffffff;
+  --ok: #1a7f4b;
+  --off: #b3541e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #111111;
+    --texto: #f2f2f2;
+    --suave: #9a9a9a;
+    --borde: #2a2a2a;
+    --tarjeta: #1a1a1a;
+    --ok: #4cc38a;
+    --off: #f0a36b;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.5;
+  /* Respeta el notch y la barra inferior del iPhone */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+h1 {
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+  margin: 12px 0 8px;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 8px;
+}
+
+.bajada { color: var(--suave); margin: 0 0 32px; }
+
+.estado {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--suave);
+}
+.estado.online { color: var(--ok); }
+.estado.offline { color: var(--off); }
+
+.tarjeta {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.tarjeta p { margin: 0; color: var(--suave); }
+
+code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  color: var(--texto);
+}
+
+.boton {
+  width: 100%;
+  padding: 14px 20px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--fondo);
+  background: var(--texto);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.boton:hover { opacity: 0.85; }
+
+.ayuda {
+  font-size: 0.9rem;
+  color: var(--suave);
+  text-align: center;
+}
+
+[hidden] { display: none !important; }

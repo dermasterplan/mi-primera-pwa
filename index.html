@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mi primera PWA</title>
+  <meta name="description" content="Mi primera Progressive Web App">
+
+  <!-- PWA: manifest + color de la barra del navegador -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111111">
+
+  <!-- iOS: ícono y modo pantalla completa al "Agregar a inicio" -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mi PWA">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <span id="estado" class="estado">Verificando conexión…</span>
+      <h1>Mi primera PWA</h1>
+      <p class="bajada">Esta página ya se puede instalar como app y funciona sin conexión.</p>
+    </header>
+
+    <!-- ============================================ -->
+    <!-- ACÁ VA TU CONTENIDO: reemplazá esta sección  -->
+    <!-- ============================================ -->
+    <section class="tarjeta">
+      <h2>Tu contenido</h2>
+      <p>Reemplazá este bloque en <code>index.html</code> por tu herramienta o servicio.</p>
+    </section>
+
+    <!-- Botón de instalación (Chrome / Edge / Android). Aparece solo si se puede instalar. -->
+    <button id="btn-instalar" class="boton" hidden>Instalar app</button>
+
+    <!-- Ayuda para iPhone / iPad: Safari no tiene botón de instalación -->
+    <p id="ayuda-ios" class="ayuda" hidden>
+      En iPhone: tocá <strong>Compartir</strong> y después <strong>Agregar a inicio</strong>.
+    </p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
