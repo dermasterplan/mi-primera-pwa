@@ -40,20 +40,24 @@ La app **tiene que servirse por HTTPS** para instalarse y para usar el micrófon
 
 ## Cómo se usa
 
+- **Configuración (⚙):** la primera vez se abre sola. Tiene nombre, paleta de colores (Chicle, Lavanda, Bosque), categorías con su color, prueba de micrófono y copias de seguridad.
+- **Tu mes (en Timer):** calendario con las horas de cada día, total del mes, navegación a meses anteriores y detalle del día que toques. "Por categoría" también tiene la opción Mes.
+
 - **Pendientes:** escribís o dictás tareas. Con el micrófono abierto cada frase es una tarea; decí *“siguiente tarea”* para separar, *“categoría Casa”* para clasificar, *“terminar dictado”* para cerrar. El círculo marca la tarea como hecha; el play la cronometra.
 - **Timer:** el botón amarillo agrega la tarea y arranca el reloj. Una sola tarea corre a la vez. Meta por tanda de 25 o 50 min con aviso de sonido y vibración. Resumen del día, de la semana y por categoría.
-- **Opciones (⋯):** exportar e importar una copia `.json`, y borrar todo.
+- **Copias:** desde Configuración se exporta o importa un `.json`.
 
 ## A tener en cuenta
 
 - **Los datos viven en el navegador de cada dispositivo** (localStorage). No se sincronizan entre el celu y la compu. Para pasar tareas de uno a otro, usá *Exportar* e *Importar*. Si borrás los datos del navegador o desinstalás la app, se pierden: exportá una copia cada tanto.
-- **Dictado:** usa el reconocimiento de voz del navegador. Anda bien en Chrome (Android y compu); en Safari/iPhone es más irregular. Necesita conexión.
+- **Dictado:** usa el reconocimiento de voz del navegador. Anda bien en Chrome y Edge (Android y compu) y en Safari del iPhone. No anda en Firefox ni en la app instalada en la pantalla de inicio del iPhone (limitación de Apple): ahí conviene el micrófono del teclado. Necesita conexión. En Configuración → Micrófono hay una prueba que dice qué falla.
 - **Actualizar la app:** cuando cambies archivos, editá `sw.js` y subí la versión (`mis-tareas-v1` → `mis-tareas-v2`) para que los dispositivos instalados tomen los cambios.
 
 ## Personalizar
 
-- **Saludo:** en `app.js`, `USER_NAME = "Dani"`.
-- **Categorías iniciales y colores:** `DEFAULT_CATS` y `PALETTE` en `app.js`.
+- **Categorías sugeridas en la portada:** `SUGGESTED` en `app.js` (las primeras `PRESELECTED` vienen marcadas).
+- **Colores de categorías:** `PALETTE` en `app.js`.
+- **Paletas de la app:** `PALETTES` en `app.js` y los bloques `[data-palette]` al principio de `index.html`.
 - **Colores de la interfaz:** variables `--pink`, `--teal`, `--mustard`, etc. al principio de `index.html`.
 
 ## Próximo paso posible: sincronizar entre dispositivos

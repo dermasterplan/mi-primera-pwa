@@ -1,6 +1,6 @@
 /* Service worker: deja la app disponible sin conexión.
    Cuando publiques cambios, subí el número de versión para que se actualice. */
-var VERSION = "mis-tareas-v1";
+var VERSION = "mis-tareas-v3";
 var SHELL = [
   "./",
   "index.html",
