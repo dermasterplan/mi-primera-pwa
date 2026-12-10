@@ -1,10 +1,11 @@
 /* Service worker: deja la app disponible sin conexión.
    Cuando publiques cambios, subí el número de versión para que se actualice. */
-var VERSION = "mis-tareas-v3";
+var VERSION = "mis-tareas-v5";
 var SHELL = [
   "./",
   "index.html",
   "app.js",
+  "scenes.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",

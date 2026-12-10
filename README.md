@@ -8,6 +8,9 @@ Pendientes por voz y timer por tarea, en una sola app instalable.
 |---|---|
 | `index.html` | Estructura y estilos de la app |
 | `app.js` | Toda la lógica: tareas, timer, voz, categorías, copias |
+| `apps-script/Code.gs` | Script para conectar la app con tu Google Sheet (no se sube a GitHub: va en tu planilla) |
+| `GUIA-PLANILLA.md` | Paso a paso para conectar la planilla |
+| `scenes.js` | Los paisajes de fondo, dibujados por código (funcionan sin conexión) |
 | `manifest.webmanifest` | Nombre, colores e íconos para instalarla |
 | `sw.js` | Service worker: la deja funcionando sin conexión |
 | `icons/` | Íconos de la app (Android, iPhone, escritorio) |
@@ -40,11 +43,14 @@ La app **tiene que servirse por HTTPS** para instalarse y para usar el micrófon
 
 ## Cómo se usa
 
-- **Configuración (⚙):** la primera vez se abre sola. Tiene nombre, paleta de colores (Chicle, Lavanda, Bosque), categorías con su color, prueba de micrófono y copias de seguridad.
+- **Configuración (⚙):** la primera vez se abre sola. Tiene nombre, fondo (Bosque, Montaña, Mar, Dunas, Noche o una foto tuya), categorías con su color, prueba de micrófono y copias de seguridad.
+- **Timer:** reloj circular con la tarea en curso arriba. Abajo: **meta** (libre, 25 o 50 min, con cuenta regresiva), **modo foco** (solo el reloj, a pantalla completa), **sonido** ambiente y **fondo** (cambia de paisaje con un toque).
 - **Tu mes (en Timer):** calendario con las horas de cada día, total del mes, navegación a meses anteriores y detalle del día que toques. "Por categoría" también tiene la opción Mes.
 
 - **Pendientes:** escribís o dictás tareas. Con el micrófono abierto cada frase es una tarea; decí *“siguiente tarea”* para separar, *“categoría Casa”* para clasificar, *“terminar dictado”* para cerrar. El círculo marca la tarea como hecha; el play la cronometra.
 - **Timer:** el botón amarillo agrega la tarea y arranca el reloj. Una sola tarea corre a la vez. Meta por tanda de 25 o 50 min con aviso de sonido y vibración. Resumen del día, de la semana y por categoría.
+- **Pendientes:** vistas **Lo llevo yo / Delegadas / Todas**, orden **Mi orden** (arrastrá la manija ⋮⋮, o usá las flechas del teclado) o **Prioridad**. Cada tarea muestra prioridad y estado (se cambian tocándolos), vencimiento y entregable. El lápiz abre el detalle completo. Por voz: "…prioridad urgente".
+- **Planilla de Google:** ver `GUIA-PLANILLA.md`.
 - **Copias:** desde Configuración se exporta o importa un `.json`.
 
 ## A tener en cuenta
@@ -57,7 +63,8 @@ La app **tiene que servirse por HTTPS** para instalarse y para usar el micrófon
 
 - **Categorías sugeridas en la portada:** `SUGGESTED` en `app.js` (las primeras `PRESELECTED` vienen marcadas).
 - **Colores de categorías:** `PALETTE` en `app.js`.
-- **Paletas de la app:** `PALETTES` en `app.js` y los bloques `[data-palette]` al principio de `index.html`.
+- **Paisajes:** cada uno es una función en `scenes.js`; se pueden ajustar colores o sumar nuevos a la lista `LIST`.
+- **Estética general:** variables al principio de `index.html` (`--glass`, `--fg`, tipografía Jost).
 - **Colores de la interfaz:** variables `--pink`, `--teal`, `--mustard`, etc. al principio de `index.html`.
 
 ## Próximo paso posible: sincronizar entre dispositivos
