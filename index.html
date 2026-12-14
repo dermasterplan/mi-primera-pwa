@@ -342,7 +342,7 @@ body.setup-open .wrap, body.setup-open .dock { visibility: hidden; }
 .task.paused { opacity: .75; }
 .task-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .tag-prio, .tag-st, .tag-due { font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); white-space: nowrap; }
-select.tag-prio, select.tag-st { appearance: none; -webkit-appearance: none; background: transparent; font: inherit; font-size: 12px; cursor: pointer; padding: 4px 10px; max-width: 100%; }
+.chipsel.tag-prio, .chipsel.tag-st { appearance: none; -webkit-appearance: none; background: transparent; font: inherit; font-size: 12px; cursor: pointer; padding: 4px 10px; max-width: 100%; }
 select.tag-prio option, select.tag-st option { color: var(--ink); background: #fff; }
 .tag-prio.empty { border-style: dashed; color: var(--fg3); --p: rgba(255,255,255,.5); }
 .tag-prio { border-color: var(--p); color: var(--p); }
@@ -372,6 +372,102 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
 .sync-btn[data-state="err"] { border-color: var(--bad); color: var(--bad); }
 .sync-btn[data-state="err"] svg { color: var(--bad); }
 @keyframes pulse { 50% { opacity: .35; } }
+
+.chipsel { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.chipsel:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.chipsel.tag-st::after, .chipsel.tag-prio::after { content: ""; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); margin-left: 6px; opacity: .6; }
+.chip-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.chipsel .chip-native option { color: #16191b; background: #fff; }
+.sheet > input[type="text"] { flex: none; width: 100%; }
+/* v6: filtros con madres y búsqueda, datos en la card, calendario, selector y reporte */
+.filter-wrap { display: flex; flex-direction: column; gap: 10px; }
+.search { position: relative; display: flex; align-items: center; }
+.search input { width: 100%; height: 42px; border-radius: 999px; border: 1px solid var(--stroke); background: rgba(255,255,255,.08); color: #fff; padding: 0 40px 0 40px; font-size: 15px; }
+.search input::placeholder { color: var(--fg3); }
+.search input:focus { outline: none; border-color: #fff; background: rgba(255,255,255,.12); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search-ico { position: absolute; left: 14px; width: 17px; height: 17px; color: var(--fg2); pointer-events: none; display: grid; }
+.search-ico svg { width: 100%; height: 100%; }
+.q-clear { position: absolute; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; line-height: 1; }
+.chips.parents .chip { height: 34px; font-weight: 500; letter-spacing: .02em; }
+.chips.parents .chip[aria-pressed="false"] { border-color: transparent; background: rgba(255,255,255,.08); }
+.tag-btn { display: inline-flex; align-items: center; gap: 5px; background: transparent; color: var(--fg); font: inherit; font-size: 12px; cursor: pointer; }
+.tag-btn .ti { width: 13px; height: 13px; display: grid; flex: none; }
+.tag-btn .ti svg { width: 100%; height: 100%; }
+.tag-btn.empty { border-style: dashed; color: var(--fg3); }
+.tag-who { font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tag-btn:hover { background: rgba(255,255,255,.1); }
+.running .tag-btn { color: var(--ink2); border-color: #c9cdd0; }
+.task-total.inline { display: flex; align-items: baseline; gap: 8px; text-align: left; font-size: 16px; }
+.task-total.inline small { display: inline; }
+.task-total .tt { display: inline-flex; align-items: center; gap: 6px; }
+.task-total .ti { width: 16px; height: 16px; display: grid; opacity: .75; }
+.task-total .ti svg { width: 100%; height: 100%; }
+.tp-main { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.tp-chev { width: 22px; height: 22px; color: var(--ink2); flex: none; display: grid; }
+.tp-chev svg { width: 100%; height: 100%; }
+.task-pill:hover .tp-chev { color: var(--ink); }
+.sheet.wide { max-width: 760px; }
+.sheet .pick-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; margin: 0 -6px; padding: 0 6px; }
+.sheet .pick-list.tall { max-height: 60vh; }
+.sheet .pick-item { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 12px; border: 0; border-radius: 12px; background: #f3f2ef; color: var(--ink); text-align: left; font-size: 16px; }
+.sheet .pick-item:hover, .sheet .pick-item:focus-visible { background: #e8e6e1; }
+.sheet .pick-item.on { background: var(--ink); color: #fff; }
+.sheet .pick-item.new { background: transparent; border: 1px dashed #b9bdc1; }
+.sheet .pick-item.muted { background: transparent; color: var(--ink2); }
+.sheet .pick-check { margin-left: auto; width: 16px; height: 16px; display: grid; }
+.sheet .pick-check svg { width: 100%; height: 100%; }
+.sheet .pick-group { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); padding: 10px 4px 2px; }
+.sheet .task-pick .tp-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.sheet .task-pick small { font-size: 12px; opacity: .7; }
+.sheet .pick-run { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #d1435b; color: #fff; }
+.sheet .date-btn { min-height: 42px; border-radius: 12px; border: 1px solid #c9cdd0; background: #fff; color: var(--ink); padding: 8px 12px; font-size: 16px; text-align: left; text-transform: capitalize; }
+.sheet .date-btn.empty { color: var(--ink2); text-transform: none; }
+.cal-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.cal-scrim[hidden] { display: none !important; }
+.cal-pop { width: 100%; max-width: 340px; background: #fff; color: var(--ink); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.35); text-shadow: none; }
+.cp-head { display: flex; align-items: center; justify-content: space-between; }
+.cp-head b { font-weight: 500; font-size: 17px; }
+.cp-nav { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #f1f0ec; color: var(--ink); display: grid; place-items: center; }
+.cp-nav svg { width: 16px; height: 16px; }
+.cp-nav:disabled { opacity: .35; }
+.cp-quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.cp-quick button { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid #c9cdd0; background: #fff; color: var(--ink); font-size: 13px; }
+.cp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cp-dow { font-size: 11px; text-align: center; color: var(--ink2); letter-spacing: .1em; padding-bottom: 4px; }
+.cp-day { aspect-ratio: 1; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 15px; }
+.cp-day:hover { background: #f1f0ec; }
+.cp-day.today { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.cp-day.sel { background: var(--ink); color: #fff; }
+.cp-foot { display: flex; justify-content: space-between; align-items: center; }
+.cp-clear, .cp-close { border: 0; background: transparent; color: var(--ink2); font-size: 14px; padding: 6px 4px; }
+.cp-clear { color: #c0392b; }
+.rep-ctrls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg.light { background: #f1f0ec; }
+.seg.light button { color: var(--ink2); }
+.seg.light button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.rep-nav { display: flex; align-items: center; gap: 6px; }
+.rep-period { font-weight: 500; font-size: 14px; min-width: 0; }
+.rep-check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink2); }
+.rep-preview { background: #ecebe7; border-radius: 16px; padding: 12px; display: flex; justify-content: center; max-height: 56vh; overflow: auto; }
+.rep-img { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.12); align-self: flex-start; }
+.parent-sel { height: 34px; border-radius: 999px; border: 1px solid var(--stroke); background: transparent; color: #fff; padding: 0 8px; font-size: 13px; max-width: 120px; }
+.parent-sel option { color: var(--ink); background: #fff; }
+.chip.parent-edit { gap: 6px; padding-right: 6px; }
+.chip.parent-edit .chip-x { border: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; }
+.chip.parent-edit .chip-x svg { width: 11px; height: 11px; }
+.key-wrap { position: relative; display: flex; }
+.key-wrap input { flex: 1; padding-right: 48px !important; }
+.key-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--fg2); display: grid; place-items: center; }
+.key-eye svg { width: 18px; height: 18px; }
+.key-eye[aria-pressed="true"] { color: #fff; background: rgba(255,255,255,.14); }
+.ob-field select { height: 46px; border-radius: 12px; border: 1px solid var(--stroke); background: rgba(255,255,255,.08); color: #fff; padding: 0 12px; font-size: 15px; }
+.ob-field select option { color: var(--ink); background: #fff; }
+.field-row-ob { display: flex; gap: 10px; flex-wrap: wrap; }
+.field-row-ob .ob-field { flex: 1 1 180px; }
+.ob-check { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--fg2); }
+.ob-check input { width: 20px; height: 20px; accent-color: #fff; }
+@media (max-width: 420px) { .cat-row { flex-wrap: wrap; } .parent-sel { max-width: none; flex: 1 1 100%; order: 5; } .rep-ctrls { gap: 6px; } }
 </style>
 </head>
 <body>
@@ -386,6 +482,7 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
     </div>
     <div class="head-actions">
       <button type="button" class="install-btn" id="installBtn" hidden>Instalar</button>
+      <button type="button" class="ghost-round glass" id="reportBtn" aria-label="Reporte para compartir" title="Reporte para compartir"></button>
       <button type="button" class="ghost-round glass sync-btn" id="syncBtn" hidden data-state="off"></button>
       <button type="button" class="ghost-round glass" id="menuBtn" aria-label="Configuración" title="Configuración"></button>
     </div>
@@ -429,7 +526,11 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
           <button type="button" data-sort="prio">Prioridad</button>
         </div>
       </div>
-      <div class="chips" data-chips></div>
+<div class="filter-wrap">
+        <label class="search"><span class="sr">Buscar</span><span class="search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path></svg></span><input type="search" data-q placeholder="Buscar tarea, persona, equipo…" autocomplete="off" enterkeyhint="search"><button type="button" class="q-clear" data-qclear aria-label="Borrar búsqueda" hidden>×</button></label>
+        <div class="chips parents" data-parents role="group" aria-label="Categoría madre"></div>
+        <div class="chips" data-chips role="group" aria-label="Categoría"></div>
+      </div>
       <ul class="list" id="todoList"></ul>
       <p class="empty" id="todoEmpty" hidden></p>
     </div>
@@ -458,10 +559,11 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
       <span class="hero-label" id="heroLabel">Nada corriendo</span>
       <div class="task-pill">
         <button type="button" class="pill-check" id="finishBtn" aria-label="Terminar tarea" title="Terminar tarea" disabled></button>
-        <div class="tp-main">
+        <button type="button" class="tp-main" id="heroPick" aria-label="Elegir otra tarea" title="Elegir otra tarea">
           <span class="tp-name" id="heroTask">Elegí una tarea y dale play</span>
           <span class="tp-meta"><span class="dot" id="heroBadge" hidden></span><span id="heroCat"></span><span id="heroSessions"></span></span>
-        </div>
+        </button>
+        <span class="tp-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span>
         <span class="sr" id="statusTxt">Detenido</span>
       </div>
 
@@ -528,7 +630,11 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
 
     <div class="card glass" id="timerTasksCard">
       <div class="card-head"><h2 id="timerTitle">Tareas</h2></div>
-      <div class="chips" data-chips></div>
+<div class="filter-wrap">
+        <label class="search"><span class="sr">Buscar</span><span class="search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path></svg></span><input type="search" data-q placeholder="Buscar tarea, persona, equipo…" autocomplete="off" enterkeyhint="search"><button type="button" class="q-clear" data-qclear aria-label="Borrar búsqueda" hidden>×</button></label>
+        <div class="chips parents" data-parents role="group" aria-label="Categoría madre"></div>
+        <div class="chips" data-chips role="group" aria-label="Categoría"></div>
+      </div>
       <ul class="list" id="timerList"></ul>
       <p class="empty" id="timerEmpty" hidden></p>
     </div>
@@ -574,7 +680,15 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
 
     <div class="card glass" id="obCatsCard">
       <div class="ob-step"><span class="ob-num">03</span><h2>Tus categorías</h2></div>
-      <p class="hint">Tocá el círculo para cambiar el color y el nombre para editarlo.</p>
+      <p class="hint">Las categorías madre agrupan a las hijas (por ejemplo: Trabajo → Sponsor, Vía pública, Revistas).</p>
+      <p class="sugg-label">Categorías madre</p>
+      <div class="ob-cats" id="obParents"></div>
+      <div class="ob-add">
+        <input type="text" id="obNewParent" maxlength="24" placeholder="Nueva categoría madre…" aria-label="Nombre de una categoría madre nueva" enterkeyhint="done">
+        <button type="button" class="pill-btn" id="obAddParent">Agregar</button>
+      </div>
+      <p class="sugg-label">Categorías</p>
+      <p class="hint">Tocá el círculo para cambiar el color, el nombre para editarlo y elegí a qué madre pertenece.</p>
       <div class="cat-rows" id="obCatRows"></div>
       <div class="ob-add">
         <input type="text" id="obNewCat" maxlength="24" placeholder="Nueva categoría…" aria-label="Nombre de una categoría nueva" enterkeyhint="done">
@@ -599,7 +713,7 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
       <div class="ob-step"><span class="ob-num">05</span><h2>Planilla de Google</h2></div>
       <p class="hint">Opcional. Conectá tu Google Sheet para que las tareas se actualicen en los dos sentidos y queden iguales en el celu y la compu. Seguí la guía que viene con la app (GUIA-PLANILLA).</p>
       <label class="ob-field"><span>Dirección de la aplicación web</span><input type="url" id="obSheetUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
-      <label class="ob-field"><span>Clave (la misma que pusiste en el script)</span><input type="password" id="obSheetKey" autocomplete="off"></label>
+      <label class="ob-field"><span>Clave (la misma que pusiste en el script)</span><span class="key-wrap"><input type="password" id="obSheetKey" autocomplete="off" spellcheck="false"><button type="button" class="key-eye" id="keyEye" aria-label="Mostrar la clave" aria-pressed="false"></button></span></label>
       <label class="ob-field"><span>Tu nombre en “Quién lo lleva”</span><input type="text" id="obSheetName" maxlength="60" placeholder="Dani"></label>
       <div class="ob-actions">
         <button type="button" class="pill-btn" id="obSheetTest">Conectar y sincronizar</button>
@@ -608,8 +722,20 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
       <p class="hint" id="obSheetStatus" role="status"></p>
     </div>
 
+    <div class="card glass" id="obReportCard">
+      <div class="ob-step"><span class="ob-num">06</span><h2>Reporte</h2></div>
+      <p class="hint">Para la imagen que exportás con el botón de gráfico de arriba.</p>
+      <label class="ob-field"><span>Título del encabezado</span><input type="text" id="obRepTitle" maxlength="80" placeholder="Ej.: Comunicaciones · Cetrogar"></label>
+      <label class="ob-field"><span>Subtítulo o firma (opcional)</span><input type="text" id="obRepSub" maxlength="80" placeholder="Ej.: Dani · Jefe de Comunicaciones"></label>
+      <div class="field-row-ob">
+        <label class="ob-field"><span>Formato por defecto</span><select id="obRepFormat"><option value="v">Vertical (celular)</option><option value="h">Horizontal 16:9</option></select></label>
+        <label class="ob-field"><span>Alcance por defecto</span><select id="obRepScope"><option value="team">Todo el equipo</option><option value="mine">Solo lo mío</option></select></label>
+      </div>
+      <label class="ob-check"><input type="checkbox" id="obRepPersonal"> <span>Incluir la categoría Personal</span></label>
+    </div>
+
     <div class="card glass" id="obBackup" hidden>
-      <div class="ob-step"><span class="ob-num">06</span><h2>Copias de seguridad</h2></div>
+      <div class="ob-step"><span class="ob-num">07</span><h2>Copias de seguridad</h2></div>
       <p class="hint">Tus tareas viven en este dispositivo. Exportá una copia para pasarlas a otro equipo o por las dudas. Importar reemplaza todo por lo que tenga el archivo.</p>
       <div class="ob-actions">
         <button type="button" class="pill-btn" id="obExport">Exportar copia</button>

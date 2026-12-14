@@ -50,6 +50,10 @@ La app **tiene que servirse por HTTPS** para instalarse y para usar el micrófon
 - **Pendientes:** escribís o dictás tareas. Con el micrófono abierto cada frase es una tarea; decí *“siguiente tarea”* para separar, *“categoría Casa”* para clasificar, *“terminar dictado”* para cerrar. El círculo marca la tarea como hecha; el play la cronometra.
 - **Timer:** el botón amarillo agrega la tarea y arranca el reloj. Una sola tarea corre a la vez. Meta por tanda de 25 o 50 min con aviso de sonido y vibración. Resumen del día, de la semana y por categoría.
 - **Pendientes:** vistas **Lo llevo yo / Delegadas / Todas**, orden **Mi orden** (arrastrá la manija ⋮⋮, o usá las flechas del teclado) o **Prioridad**. Cada tarea muestra prioridad y estado (se cambian tocándolos), vencimiento y entregable. El lápiz abre el detalle completo. Por voz: "…prioridad urgente".
+- **Filtros (v6):** buscador, categorías **madre** (Trabajo, Personal…) y sus **hijas**. Las madres se definen en Configuración → Categorías.
+- **En cada tarea:** prioridad, estado, **fecha de entrega** (abre un calendario), **persona asignada** y **equipo** se cambian tocándolos, sin abrir el detalle. El ⏱ muestra el tiempo registrado.
+- **Timer:** tocá la tarea de la pastilla blanca para elegir otra de tus pendientes.
+- **Reporte (botón de gráfico):** imagen ejecutiva por semana o mes, vertical u horizontal, de todo el equipo o solo lo tuyo. Título y valores por defecto en Configuración → Reporte.
 - **Planilla de Google:** ver `GUIA-PLANILLA.md`.
 - **Copias:** desde Configuración se exporta o importa un `.json`.
 
