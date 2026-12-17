@@ -468,6 +468,20 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
 .ob-check { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--fg2); }
 .ob-check input { width: 20px; height: 20px; accent-color: #fff; }
 @media (max-width: 420px) { .cat-row { flex-wrap: wrap; } .parent-sel { max-width: none; flex: 1 1 100%; order: 5; } .rep-ctrls { gap: 6px; } }
+
+/* v7 */
+.chips.teams { align-items: center; }
+.row-label { flex: none; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--fg3); padding-right: 2px; }
+.chip.small { height: 32px; padding: 0 12px; font-size: 13px; }
+.chip.small.chipsel { gap: 6px; }
+.chip.small.chipsel .ti { width: 13px; height: 13px; display: grid; }
+.chip.small.chipsel .ti svg { width: 100%; height: 100%; }
+.chip.small.chipsel.on { background: var(--solid); color: var(--ink); border-color: var(--solid); }
+.tag-rw { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 4px 8px; border-radius: 999px; border: 1px solid #ffb38a; color: #ffb38a; }
+.tag-rw .ti { width: 12px; height: 12px; display: grid; }
+.tag-rw .ti svg { width: 100%; height: 100%; }
+.running .tag-rw { color: #b5541f; border-color: #e3a27f; }
+.rep-team { height: 34px; border-radius: 999px; border: 1px solid #c9cdd0; background: #fff; color: var(--ink); padding: 0 10px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -530,6 +544,7 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
         <label class="search"><span class="sr">Buscar</span><span class="search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path></svg></span><input type="search" data-q placeholder="Buscar tarea, persona, equipo…" autocomplete="off" enterkeyhint="search"><button type="button" class="q-clear" data-qclear aria-label="Borrar búsqueda" hidden>×</button></label>
         <div class="chips parents" data-parents role="group" aria-label="Categoría madre"></div>
         <div class="chips" data-chips role="group" aria-label="Categoría"></div>
+        <div class="chips teams" data-teams role="group" aria-label="Equipo y persona"></div>
       </div>
       <ul class="list" id="todoList"></ul>
       <p class="empty" id="todoEmpty" hidden></p>
@@ -634,6 +649,7 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
         <label class="search"><span class="sr">Buscar</span><span class="search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path></svg></span><input type="search" data-q placeholder="Buscar tarea, persona, equipo…" autocomplete="off" enterkeyhint="search"><button type="button" class="q-clear" data-qclear aria-label="Borrar búsqueda" hidden>×</button></label>
         <div class="chips parents" data-parents role="group" aria-label="Categoría madre"></div>
         <div class="chips" data-chips role="group" aria-label="Categoría"></div>
+        <div class="chips teams" data-teams role="group" aria-label="Equipo y persona"></div>
       </div>
       <ul class="list" id="timerList"></ul>
       <p class="empty" id="timerEmpty" hidden></p>
@@ -701,8 +717,37 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
       <p class="ob-count" id="obCount"></p>
     </div>
 
+    <div class="card glass" id="obTeamsCard">
+      <div class="ob-step"><span class="ob-num">04</span><h2>Equipos y personas</h2></div>
+      <p class="hint">Son las opciones de 👥 Equipo (columna Responsable) y 👤 Persona (Quién lo lleva). Con la planilla conectada se guardan en la pestaña Listas.</p>
+      <p class="sugg-label">Equipos</p>
+      <div class="ob-cats" id="obTeams"></div>
+      <div class="ob-add">
+        <input type="text" id="obNewTeam" maxlength="40" placeholder="Nuevo equipo…" aria-label="Nombre de un equipo nuevo" enterkeyhint="done">
+        <button type="button" class="pill-btn" id="obAddTeam">Agregar</button>
+      </div>
+      <p class="sugg-label">Personas</p>
+      <div class="ob-cats" id="obPeople"></div>
+      <div class="ob-add">
+        <input type="text" id="obNewPerson" maxlength="40" placeholder="Nueva persona…" aria-label="Nombre de una persona nueva" enterkeyhint="done">
+        <button type="button" class="pill-btn" id="obAddPerson">Agregar</button>
+      </div>
+    </div>
+
+    <div class="card glass" id="obNotifCard">
+      <div class="ob-step"><span class="ob-num">05</span><h2>Avisos</h2></div>
+      <p class="hint">Notificaciones de este dispositivo. Llegan mientras la app está abierta o quedó en segundo plano.</p>
+      <label class="ob-check"><input type="checkbox" id="obNotifGoal" checked> <span>Cuando se cumple la meta del timer</span></label>
+      <label class="ob-check"><input type="checkbox" id="obNotifDue" checked> <span>Vencimientos: lo que vence hoy, mañana y lo vencido (una vez por día)</span></label>
+      <div class="ob-actions">
+        <button type="button" class="pill-btn" id="obNotifBtn">Activar avisos</button>
+        <button type="button" class="pill-btn" id="obNotifTest" hidden>Probar un aviso</button>
+      </div>
+      <p class="hint" id="obNotifStatus" role="status"></p>
+    </div>
+
     <div class="card glass" id="obMicCard">
-      <div class="ob-step"><span class="ob-num">04</span><h2>Micrófono</h2></div>
+      <div class="ob-step"><span class="ob-num">06</span><h2>Micrófono</h2></div>
       <p class="hint">Para dictar tareas. Es opcional: sin micrófono, la app anda igual con el teclado.</p>
       <div class="diag" id="obDiag"></div>
       <div><button type="button" class="pill-btn" id="obMicTest">Probar micrófono</button></div>
@@ -710,7 +755,7 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
     </div>
 
     <div class="card glass" id="obSheetCard">
-      <div class="ob-step"><span class="ob-num">05</span><h2>Planilla de Google</h2></div>
+      <div class="ob-step"><span class="ob-num">07</span><h2>Planilla de Google</h2></div>
       <p class="hint">Opcional. Conectá tu Google Sheet para que las tareas se actualicen en los dos sentidos y queden iguales en el celu y la compu. Seguí la guía que viene con la app (GUIA-PLANILLA).</p>
       <label class="ob-field"><span>Dirección de la aplicación web</span><input type="url" id="obSheetUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
       <label class="ob-field"><span>Clave (la misma que pusiste en el script)</span><span class="key-wrap"><input type="password" id="obSheetKey" autocomplete="off" spellcheck="false"><button type="button" class="key-eye" id="keyEye" aria-label="Mostrar la clave" aria-pressed="false"></button></span></label>
@@ -723,7 +768,7 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
     </div>
 
     <div class="card glass" id="obReportCard">
-      <div class="ob-step"><span class="ob-num">06</span><h2>Reporte</h2></div>
+      <div class="ob-step"><span class="ob-num">08</span><h2>Reporte</h2></div>
       <p class="hint">Para la imagen que exportás con el botón de gráfico de arriba.</p>
       <label class="ob-field"><span>Título del encabezado</span><input type="text" id="obRepTitle" maxlength="80" placeholder="Ej.: Comunicaciones · Cetrogar"></label>
       <label class="ob-field"><span>Subtítulo o firma (opcional)</span><input type="text" id="obRepSub" maxlength="80" placeholder="Ej.: Dani · Jefe de Comunicaciones"></label>
@@ -735,7 +780,7 @@ span.tag-prio::before { content: ""; display: inline-block; width: 6px; height: 
     </div>
 
     <div class="card glass" id="obBackup" hidden>
-      <div class="ob-step"><span class="ob-num">07</span><h2>Copias de seguridad</h2></div>
+      <div class="ob-step"><span class="ob-num">09</span><h2>Copias de seguridad</h2></div>
       <p class="hint">Tus tareas viven en este dispositivo. Exportá una copia para pasarlas a otro equipo o por las dudas. Importar reemplaza todo por lo que tenga el archivo.</p>
       <div class="ob-actions">
         <button type="button" class="pill-btn" id="obExport">Exportar copia</button>

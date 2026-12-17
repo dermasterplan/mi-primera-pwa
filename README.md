@@ -54,6 +54,7 @@ La app **tiene que servirse por HTTPS** para instalarse y para usar el micrófon
 - **En cada tarea:** prioridad, estado, **fecha de entrega** (abre un calendario), **persona asignada** y **equipo** se cambian tocándolos, sin abrir el detalle. El ⏱ muestra el tiempo registrado.
 - **Timer:** tocá la tarea de la pastilla blanca para elegir otra de tus pendientes.
 - **Reporte (botón de gráfico):** imagen ejecutiva por semana o mes, vertical u horizontal, de todo el equipo o solo lo tuyo. Título y valores por defecto en Configuración → Reporte.
+- **v7:** filtro por **equipo** y **persona**; las categorías sin tareas activas se ocultan del filtro. **Retrabajo:** reabrir una tarea hecha o tocar ↻ "Ronda de cambios" pide un motivo y lo registra (columna Retrabajos y pestaña Retrabajos de la planilla; sección propia en el reporte). **Avisos** del dispositivo (meta del timer y vencimientos) en Configuración. Madres, categorías, equipos y personas se guardan en la pestaña Listas.
 - **Planilla de Google:** ver `GUIA-PLANILLA.md`.
 - **Copias:** desde Configuración se exporta o importa un `.json`.
 

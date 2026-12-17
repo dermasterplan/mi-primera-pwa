@@ -32,15 +32,18 @@
   var DEFAULT_LISTS = {
     prios: ["01 Urgente", "02 Importante", "03 Media", "04 Baja"],
     statuses: [{ name: "Pendiente", type: "activa" }, { name: "En curso", type: "activa" }, { name: "Esperando respuesta", type: "activa" },
-      { name: "Reactivar", type: "activa" }, { name: "Pausado", type: "pausada" }, { name: "Hecho", type: "terminada" }, { name: "Cancelado", type: "terminada" }]
+      { name: "Reactivar", type: "activa" }, { name: "Pausado", type: "pausada" }, { name: "Hecho", type: "terminada" }, { name: "Cancelado", type: "terminada" }],
+    reasons: ["Cambio de brief", "Error interno", "Falta de información", "Feedback de aprobación", "Cambio de prioridad"]
   };
+  var DEFAULT_TEAMS = ["Medios", "Digital", "Comunicaciones", "Trade", "Ecommerce", "Compras", "Juan", "Ana"];
   var DEFAULT_PARENTS = ["Trabajo", "Personal"];
-  var state = { tasks: [], cats: DEFAULT_CATS.slice(), profile: null, lists: JSON.parse(JSON.stringify(DEFAULT_LISTS)), deleted: [], parents: DEFAULT_PARENTS.slice() };
+  var state = { tasks: [], cats: DEFAULT_CATS.slice(), profile: null, lists: JSON.parse(JSON.stringify(DEFAULT_LISTS)), deleted: [], parents: DEFAULT_PARENTS.slice(),
+    teams: DEFAULT_TEAMS.slice(), people: [], listsDirty: false, listsVer: 0, rw: [] };
   var ui = {
     tab: "pendientes", filter: "all", monthOffset: 0, selDay: null,
     editingId: null, adjusting: null, adjVal: "",
     goal: 0, range: "day", pickedCat: false, catInit: false, fresh: {},
-    who: "mine", sort: "manual", dragging: false, parent: "all", q: "", focusId: null
+    who: "mine", sort: "manual", dragging: false, parent: "all", q: "", focusId: null, team: "all", person: "all"
   };
 
   function cleanTask(v) {
@@ -55,7 +58,8 @@
       prio: String(v.prio || ""), status: String(v.status || (v.done ? "Hecho" : "Pendiente")), owner: String(v.owner || ""), resp: String(v.resp || ""),
       deliv: String(v.deliv || ""), note: String(v.note || ""), reqAt: String(v.reqAt || ""), dueAt: String(v.dueAt || ""),
       order: isFinite(v.order) && v.order !== null && v.order !== "" ? +v.order : NaN,
-      upd: Number(v.upd) || 0, dirty: !!v.dirty, sAt: Number(v.sAt) || 0
+      upd: Number(v.upd) || 0, dirty: !!v.dirty, sAt: Number(v.sAt) || 0,
+      rework: Number(v.rework) || 0, rwSince: Number(v.rwSince) || 0
     };
   }
   function cleanProfile(pf) {
@@ -78,6 +82,11 @@
         if (raw.lists && Array.isArray(raw.lists.prios) && Array.isArray(raw.lists.statuses) && raw.lists.statuses.length) state.lists = raw.lists;
         state.deleted = Array.isArray(raw.deleted) ? raw.deleted.map(String) : [];
         if (Array.isArray(raw.parents) && raw.parents.length) state.parents = raw.parents.map(String);
+        if (Array.isArray(raw.teams) && raw.teams.length) state.teams = raw.teams.map(String);
+        if (Array.isArray(raw.people)) state.people = raw.people.map(String);
+        if (Array.isArray(raw.rw)) state.rw = raw.rw.filter(function (e) { return e && e.id; });
+        state.listsDirty = !!raw.listsDirty;
+        if (!state.lists.reasons) state.lists.reasons = DEFAULT_LISTS.reasons.slice();
       }
     } catch (e) { notice("No se pudieron leer las tareas guardadas."); }
     try {
@@ -96,14 +105,14 @@
   function save() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, tasks: state.tasks, cats: state.cats, lists: state.lists, deleted: state.deleted, parents: state.parents })); }
+      try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, tasks: state.tasks, cats: state.cats, lists: state.lists, deleted: state.deleted, parents: state.parents, teams: state.teams, people: state.people, listsDirty: state.listsDirty, rw: state.rw.slice(-3000) })); }
       catch (e) { notice("No hay lugar para guardar. Borrá tareas viejas o exportá una copia y limpiá."); }
     }, 120);
   }
   function saveProfile() { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile)); } catch (e) {} }
   function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ goal: ui.goal, range: ui.range, who: ui.who, sort: ui.sort })); } catch (e) {} }
   window.addEventListener("storage", function (e) { if (e.key === STORE_KEY) { load(); render(); } });
-  window.addEventListener("pagehide", function () { clearTimeout(saveTimer); try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, tasks: state.tasks, cats: state.cats, lists: state.lists, deleted: state.deleted, parents: state.parents })); } catch (e) {} });
+  window.addEventListener("pagehide", function () { clearTimeout(saveTimer); try { localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, tasks: state.tasks, cats: state.cats, lists: state.lists, deleted: state.deleted, parents: state.parents, teams: state.teams, people: state.people, listsDirty: state.listsDirty, rw: state.rw.slice(-3000) })); } catch (e) {} });
 
   /* =========================================================
      Helpers
@@ -122,6 +131,8 @@
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>',
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg>',
     gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>',
+    redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg>',
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"></circle><path d="M4.5 20c1.4-3.6 4.2-5.2 7.5-5.2s6.1 1.6 7.5 5.2"></path></svg>',
     users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"></circle><path d="M3 19.5c1.1-3.1 3.4-4.6 6-4.6s4.9 1.5 6 4.6"></path><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.6c1.6.6 2.8 2.1 3.5 4.4"></path></svg>',
     calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>',
@@ -310,9 +321,12 @@
       e.preventDefault();
       var name = fName.value.trim(); if (!name) { fName.focus(); return; }
       t.name = name.slice(0, 200); t.cat = fCat.value; t.prio = fPrio.value;
-      if (fStatus.value !== t.status) applyStatus(t, fStatus.value);
+      var reopen = fStatus.value !== t.status && t.done && statusType(fStatus.value) !== "terminada" && !/cancel/i.test(t.status || "");
+      if (fStatus.value !== t.status && !reopen) applyStatus(t, fStatus.value);
       t.owner = fOwner.value.trim(); t.resp = fResp.value.trim(); t.deliv = fDeliv.value.trim(); t.note = fNote.value.trim(); t.dueAt = dueVal;
-      touch(t); save(); closeSheet(); render();
+      touch(t); save(); closeSheet();
+      if (reopen) { reopenWithReason(t, fStatus.value); return; }
+      render();
     } }, [
       field("Tarea / Iniciativa", fName),
       h("div", { class: "field-row" }, [field("Prioridad", fPrio), field("Estado", fStatus)]),
@@ -350,7 +364,7 @@
     var c = catById(t.cat);
     return { id: t.id, upd: t.upd || Date.now(), tag: c ? c.name : "", name: t.name, resp: t.resp || "", deliv: t.deliv || "",
       prio: t.prio || "", owner: t.owner || "", status: t.status || "", note: t.note || "",
-      reqAt: t.reqAt || ymd(t.createdAt), dueAt: t.dueAt || "", hours: Math.round(totalMs(t, Date.now()) / 36000) / 100, order: isFinite(t.order) ? t.order : "" };
+      reqAt: t.reqAt || ymd(t.createdAt), dueAt: t.dueAt || "", hours: Math.round(totalMs(t, Date.now()) / 36000) / 100, order: isFinite(t.order) ? t.order : "", rework: t.rework || 0 };
   }
   function catFromTag(tag) {
     tag = String(tag || "").trim();
@@ -358,7 +372,9 @@
     var c = state.cats.filter(function (x) { return norm(x.name) === norm(tag); })[0];
     if (!c) {
       c = { id: slugFor(tag, state.cats.map(function (k) { return k.id; })), name: tag.slice(0, 24), color: nextFreeColor(state.cats.map(function (k) { return k.color; })) };
+      c.parent = guessParent(c.name);
       state.cats.push(c);
+      state.listsDirty = true;
     }
     return c.id;
   }
@@ -368,13 +384,17 @@
     t.prio = String(r.prio || ""); t.owner = String(r.owner || ""); t.resp = String(r.resp || "");
     t.deliv = String(r.deliv || ""); t.note = String(r.note || ""); t.reqAt = String(r.reqAt || ""); t.dueAt = String(r.dueAt || "");
     if (r.order !== "" && r.order != null && isFinite(r.order)) t.order = +r.order;
-    var st = String(r.status || "");
+    var st = String(r.status || ""), reopened = false;
+    var sheetRw = Number(r.rework) || 0;
     if (st !== t.status || (statusType(st) === "terminada") !== t.done) {
       var wasDone = t.done;
       applyStatus(t, st);
       if (t.done && !wasDone && +r.upd) t.doneAt = Math.min(+r.upd, Date.now());   // fecha real del cambio en la planilla
+      reopened = wasDone && !t.done && sheetRw <= (t.rework || 0);
     }
+    if (sheetRw > (t.rework || 0)) { t.rework = sheetRw; if (!t.rwSince) t.rwSince = +r.upd || Date.now(); }
     t.sAt = +r.upd || Date.now(); t.dirty = false;
+    if (reopened) registerRework(t, "reapertura", "Reabierta en la planilla", { id: "rw-" + t.id + "-" + (+r.upd || 0) });
   }
 
   function setSyncUi(stateName, msg) {
@@ -402,7 +422,11 @@
     var sent = {};
     var changes = state.tasks.filter(function (t) { return t.dirty || !t.sAt; }).map(function (t) { sent[t.id] = t.upd; return rowOf(t); });
     var deleted = (state.deleted || []).slice();
-    var body = JSON.stringify({ key: cfg.key, action: "sync", changes: changes, deleted: deleted });
+    var listsVer = state.listsVer || 0, sendLists = state.listsDirty;
+    var events = state.rw.filter(function (e) { return !e.sent; }).map(function (e) { return { id: e.id, at: e.at, taskId: e.taskId, task: e.task, type: e.type, reason: e.reason, team: e.team, owner: e.owner }; });
+    var payload = { key: cfg.key, action: "sync", changes: changes, deleted: deleted, events: events };
+    if (sendLists) payload.lists = { parents: state.parents, cats: catsForSheet(), teams: state.teams, people: state.people };
+    var body = JSON.stringify(payload);
     return fetch(cfg.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body, redirect: "follow" })
       .then(function (res) { if (!res.ok) throw new Error("http " + res.status); return res.json(); })
       .then(function (data) {
@@ -410,6 +434,17 @@
         state.deleted = (state.deleted || []).filter(function (id) { return deleted.indexOf(id) === -1; });
         if (data.lists && data.lists.prios && data.lists.prios.length) state.lists.prios = data.lists.prios.map(String);
         if (data.lists && data.lists.statuses && data.lists.statuses.length) state.lists.statuses = data.lists.statuses.map(function (s) { return { name: String(s.name), type: ["activa", "pausada", "terminada"].indexOf(s.type) !== -1 ? s.type : "activa" }; });
+        if (data.version >= 7) {
+          if (sendLists && (state.listsVer || 0) === listsVer) state.listsDirty = false;
+          adoptLists(data.lists);
+          var sentIds = data.sentEvents || [];
+          state.rw.forEach(function (e) { if (sentIds.indexOf(e.id) !== -1) e.sent = true; });
+          if (Array.isArray(data.events)) {
+            var pending = state.rw.filter(function (e) { return !e.sent; });
+            state.rw = data.events.map(function (e) { e.sent = true; return e; }).concat(pending.filter(function (p) { return !data.events.some(function (e) { return e.id === p.id; }); }));
+          }
+          cfg.v7 = true;
+        } else cfg.v7 = false;
         var byId = {};
         (data.rows || []).forEach(function (r) { if (r && r.id) byId[r.id] = r; });
         // lo que mandamos y no volvió a cambiar acá queda limpio
@@ -490,6 +525,7 @@
   function pauseTask(t) { stopTask(t, Date.now()); save(); render(); }
   function toggleRun(t) { if (t.runningSince) pauseTask(t); else startTask(t); }
   function setDone(t, done) {
+    if (!done && t.done && !/cancel/i.test(t.status || "")) { reopenWithReason(t); return; }
     applyStatus(t, done ? firstStatus("terminada", "Hecho") : firstStatus("activa", "Pendiente"));
     touch(t); save(); render();
   }
@@ -529,6 +565,8 @@
   function matches(t) {
     if (ui.parent !== "all" && norm(taskParent(t)) !== norm(ui.parent)) return false;
     if (ui.filter !== "all" && (ui.filter === "none" ? !!catById(t.cat) : t.cat !== ui.filter)) return false;
+    if (ui.team !== "all" && (ui.team === "none" ? !!t.resp : norm(t.resp) !== norm(ui.team))) return false;
+    if (ui.person !== "all" && (ui.person === "none" ? !!t.owner : norm(t.owner) !== norm(ui.person))) return false;
     if (ui.q) {
       var txt = searchText(t), words = norm(ui.q).split(" ").filter(Boolean);
       for (var i = 0; i < words.length; i++) if (txt.indexOf(words[i]) === -1) return false;
@@ -547,7 +585,7 @@
     var pRow = wrap.querySelector("[data-parents]");
     var pNodes = [h("button", { type: "button", class: "chip parent", "aria-pressed": String(ui.parent === "all"), text: "Todo",
       onclick: function () { ui.parent = "all"; ui.filter = "all"; ui.pickedCat = false; render(); } })];
-    state.parents.forEach(function (p) {
+    state.parents.filter(function (p) { return (openByParent[p] || 0) > 0 || norm(ui.parent) === norm(p); }).forEach(function (p) {
       pNodes.push(h("button", { type: "button", class: "chip parent", "aria-pressed": String(norm(ui.parent) === norm(p)),
         onclick: function () { ui.parent = p; ui.filter = "all"; ui.pickedCat = false; render(); } },
         [h("span", { text: p }), h("span", { class: "n", text: String(openByParent[p] || 0) })]));
@@ -561,11 +599,38 @@
     }
     var nodes = [chip("all", ui.parent === "all" ? "Todas" : "Todo " + ui.parent, null, null)];
     state.cats.filter(function (c) { return ui.parent === "all" || norm(catParent(c)) === norm(ui.parent); })
+      .filter(function (c) { return (openBy[c.id] || 0) > 0 || ui.filter === c.id; })
       .forEach(function (c) { nodes.push(chip(c.id, c.name, c.color, openBy[c.id] || 0)); });
     if (ui.parent === "all" && (openBy[""] || ui.filter === "none")) nodes.push(chip("none", "Sin categoría", null, openBy[""] || 0));
     nodes.push(h("button", { type: "button", class: "chip plain", text: "+ Nueva", onclick: openCatSheet }));
     nodes.push(h("button", { type: "button", class: "chip plain", text: "Editar", onclick: function () { openSetup(true, "cats"); } }));
     fill(el, nodes);
+    // equipos (Responsable) y persona (Quién lo lleva)
+    var tRow = wrap.querySelector("[data-teams]");
+    if (tRow) {
+      var byTeam = {}, byPerson = {}, noTeam = 0;
+      state.tasks.forEach(function (t) {
+        if (t.done) return;
+        if (t.resp) byTeam[norm(t.resp)] = (byTeam[norm(t.resp)] || 0) + 1; else noTeam++;
+        if (t.owner) byPerson[norm(t.owner)] = (byPerson[norm(t.owner)] || 0) + 1;
+      });
+      var teams = state.teams.slice();
+      state.tasks.forEach(function (t) { if (t.resp && !teams.some(function (x) { return norm(x) === norm(t.resp); })) teams.push(t.resp); });
+      var tNodes = [h("span", { class: "row-label", text: "Equipo" }),
+        h("button", { type: "button", class: "chip small", "aria-pressed": String(ui.team === "all"), text: "Todos", onclick: function () { ui.team = "all"; render(); } })];
+      teams.filter(function (x) { return byTeam[norm(x)] || norm(ui.team) === norm(x); }).forEach(function (x) {
+        tNodes.push(h("button", { type: "button", class: "chip small", "aria-pressed": String(norm(ui.team) === norm(x)),
+          onclick: function () { ui.team = norm(ui.team) === norm(x) ? "all" : x; render(); } }, [h("span", { text: x }), h("span", { class: "n", text: String(byTeam[norm(x)] || 0) })]));
+      });
+      if (noTeam || ui.team === "none") tNodes.push(h("button", { type: "button", class: "chip small plain", "aria-pressed": String(ui.team === "none"), onclick: function () { ui.team = ui.team === "none" ? "all" : "none"; render(); } }, [h("span", { text: "Sin equipo" }), h("span", { class: "n", text: String(noTeam) })]));
+      var people = knownValues("owner").filter(function (x) { return byPerson[norm(x)] || norm(ui.person) === norm(x); });
+      var ps = h("select", { class: "chip-native", "aria-label": "Filtrar por persona", onchange: function (e) { ui.person = e.target.value; render(); } },
+        [h("option", { value: "all", text: "Todas" })].concat(people.map(function (x) { return h("option", { value: x, text: x + " · " + (byPerson[norm(x)] || 0) }); }), [h("option", { value: "none", text: "Sin asignar" })]));
+      ps.value = ui.person === "all" || ui.person === "none" ? ui.person : (people.filter(function (x) { return norm(x) === norm(ui.person); })[0] || "all");
+      var pLabel = ui.person === "all" ? "Persona: todas" : ui.person === "none" ? "Sin asignar" : "Persona: " + ui.person;
+      tNodes.push(h("span", { class: "chipsel chip small" + (ui.person !== "all" ? " on" : "") }, [h("span", { class: "ti", html: I.user }), h("span", { text: pLabel }), ps]));
+      fill(tRow, tNodes);
+    }
     // búsqueda (el input es fijo en el HTML: no se redibuja, así no pierde el foco)
     var q = wrap.querySelector("[data-q]");
     if (q && q.value !== ui.q && document.activeElement !== q) q.value = ui.q;
@@ -585,7 +650,8 @@
   function knownValues(field) {
     var seen = {}, out = [];
     function add(v) { v = String(v || "").trim(); if (v && !seen[norm(v)]) { seen[norm(v)] = 1; out.push(v); } }
-    if (field === "owner") add(myName());
+    if (field === "owner") { add(myName()); state.people.forEach(add); }
+    else state.teams.forEach(add);
     state.tasks.forEach(function (t) { add(t[field]); });
     return out.sort(function (a, b) { return a.localeCompare(b, "es"); });
   }
@@ -593,7 +659,7 @@
     var title = field === "owner" ? "Persona asignada" : "Equipo responsable";
     var input = h("input", { type: "text", placeholder: field === "owner" ? "Buscar o escribir un nombre" : "Buscar o escribir un equipo", maxlength: "60", "aria-label": title });
     var list = h("div", { class: "pick-list" });
-    function pick(v) { t[field] = v; touch(t); save(); closeSheet(); render(); }
+    function pick(v) { t[field] = v; addToList(field === "owner" ? "person" : "team", v); touch(t); save(); closeSheet(); render(); }
     function paint() {
       var q = norm(input.value), vals = knownValues(field).filter(function (v) { return !q || norm(v).indexOf(q) !== -1; });
       var nodes = vals.map(function (v) {
@@ -746,6 +812,7 @@
     var pool = state.tasks.filter(function (t) {
       if (o.scope === "mine" && !isMine(t)) return false;
       if (!o.personal && norm(taskParent(t)) === "personal") return false;
+      if (o.team && o.team !== "all" && norm(t.resp) !== norm(o.team)) return false;
       return true;
     });
     var isCancel = function (t) { return /cancel/i.test(t.status || ""); };
@@ -773,11 +840,24 @@
     }
     var byParent = group(function (t) { return taskParent(t) || "Sin categoría"; });
     var byCat = group(function (t) { var c = catById(t.cat); return c ? c.name : "Sin categoría"; });
-    var byTeam = group(function (t) { return t.resp ? t.resp.charAt(0).toUpperCase() + t.resp.slice(1) : "Sin equipo"; });
+    var byTeam = group(function (t) { return teamOf(t) || "Sin equipo"; });
+    // retrabajo del período
+    var poolIds = {}; pool.forEach(function (t) { poolIds[t.id] = 1; });
+    var evs = state.rw.filter(function (e) { return poolIds[e.taskId] && e.at >= per.from && e.at < per.to; });
+    var rwTasks = {}; evs.forEach(function (e) { rwTasks[e.taskId] = 1; });
+    var active = pool.filter(function (t) { return closed.indexOf(t) !== -1 || open.indexOf(t) !== -1; });
+    var reasons = {}; evs.forEach(function (e) { var k = e.reason || "Sin especificar"; reasons[k] = (reasons[k] || 0) + 1; });
+    var rwTeams = {}; evs.forEach(function (e) { var k = e.team || "Sin equipo"; rwTeams[k] = (rwTeams[k] || 0) + 1; });
+    var toList = function (o) { return Object.keys(o).map(function (k) { return { name: k, n: o[k] }; }).sort(function (a, b) { return b.n - a.n; }); };
+    var rwHours = pool.reduce(function (a, t) { return a + reworkMs(t, per.from, cap); }, 0);
+    var rework = { events: evs.length, reopen: evs.filter(function (e) { return e.type === "reapertura"; }).length, rounds: evs.filter(function (e) { return e.type !== "reapertura"; }).length,
+      tasks: Object.keys(rwTasks).length, pct: active.length ? Math.round(Object.keys(rwTasks).length / active.length * 100) : 0,
+      avg: Object.keys(rwTasks).length ? Math.round(evs.length / Object.keys(rwTasks).length * 10) / 10 : 0, hours: rwHours,
+      reasons: toList(reasons), teams: toList(rwTeams) };
     return {
       per: per, closed: closed.sort(function (a, b) { return b.doneAt - a.doneAt; }), created: created, open: open, paused: paused,
       overdue: overdue.sort(function (a, b) { return dueMs(a) - dueMs(b); }), onTimePct: withDue.length ? Math.round(onTime.length / withDue.length * 100) : null,
-      withDue: withDue.length, hours: hours, stale: stale, byParent: byParent, byCat: byCat, byTeam: byTeam, cancelled: pool.filter(function (t) { return t.done && isCancel(t) && t.doneAt >= per.from && t.doneAt < per.to; }).length,
+      withDue: withDue.length, hours: hours, rework: rework, stale: stale, byParent: byParent, byCat: byCat, byTeam: byTeam, cancelled: pool.filter(function (t) { return t.done && isCancel(t) && t.doneAt >= per.from && t.doneAt < per.to; }).length,
       dueMs: dueMs, today: today
     };
   }
@@ -815,6 +895,31 @@
         if (!list.length) { txt("Sin movimiento en el período.", X, Y + 20, 22, 400, RC.muted); Y += 40; }
         return Y + 10;
       }
+      function rwBlock(X, Y, w, compact) {
+        var r = d.rework;
+        if (!r.events) { txt("Sin retrabajos en el período.", X, Y + 20, 22, 400, RC.muted); return Y + 46; }
+        var stats = [[String(r.events), r.events === 1 ? "retrabajo" : "retrabajos"], [r.pct + "%", "tareas afectadas"], [String(r.avg).replace(".", ","), "rondas por tarea"], [hm(r.hours), "horas de retrabajo"]];
+        var sw = (w - 3 * 14) / 4;
+        stats.forEach(function (st, i) {
+          var sx = X + i * (sw + 14);
+          var bh = compact ? 86 : 104;
+          rr(sx, Y, sw, bh, 18, RC.card);
+          txt(st[0], sx + 18, Y + (compact ? 46 : 56), compact ? 36 : 42, 300, i === 0 ? RC.accent2 : RC.ink, "left", sw - 26);
+          txt(st[1], sx + 18, Y + (compact ? 72 : 86), 17, 400, RC.muted, "left", sw - 26);
+        });
+        Y += compact ? 108 : 128;
+        txt((r.reopen ? r.reopen + (r.reopen === 1 ? " reapertura" : " reaperturas") : "") + (r.reopen && r.rounds ? " · " : "") + (r.rounds ? r.rounds + (r.rounds === 1 ? " ronda de cambios" : " rondas de cambios") : ""), X, Y, 19, 500, RC.muted, "left", w);
+        Y += 22;
+        var top = r.reasons[0] ? r.reasons[0].n : 1;
+        r.reasons.slice(0, compact ? 2 : 4).forEach(function (m) {
+          txt(m.name, X, Y + 22, 22, 500, RC.ink, "left", w * 0.5);
+          rr(X + w * 0.52, Y + 6, w * 0.34, 18, 9, "#EDEAE3");
+          rr(X + w * 0.52, Y + 6, Math.max(18, w * 0.34 * m.n / top), 18, 9, RC.accent2);
+          txt(String(m.n), X + w, Y + 22, 20, 500, RC.muted, "right");
+          Y += compact ? 36 : 40;
+        });
+        return Y + 10;
+      }
       function items(list, X, Y, w, max, kind) {
         list.slice(0, max).forEach(function (t) {
           var c2 = catById(t.cat);
@@ -833,7 +938,7 @@
 
       if (draw) { x.fillStyle = RC.bg; x.fillRect(0, 0, W, c.height); }
       // encabezado
-      txt(d.per.label.toUpperCase(), P, y + 22, H ? 22 : 20, 600, RC.accent);
+      txt(d.per.label.toUpperCase() + (o.team && o.team !== "all" ? " · EQUIPO " + o.team.toUpperCase() : ""), P, y + 22, H ? 22 : 20, 600, RC.accent);
       y += 76;
       txt(cfg.title, P, y, H ? 60 : 52, 600, RC.ink, "left", W - 2 * P);
       y += 44;
@@ -849,14 +954,14 @@
         [d.onTimePct == null ? "—" : d.onTimePct + "%", "A tiempo", d.withDue ? "de " + d.withDue + " con fecha" : "sin fechas para medir"],
         [hm(d.hours), "Horas", "registradas con el timer"]
       ];
-      var cols = H ? 6 : 3, gap = 18, kw = ((H ? W - 2 * P : W - 2 * P) - gap * (cols - 1)) / cols, kh = H ? 172 : 188;
+      var cols = H ? 6 : 3, gap = 18, kw = ((H ? W - 2 * P : W - 2 * P) - gap * (cols - 1)) / cols, kh = H ? 158 : 188;
       kpis.forEach(function (k, i) {
         var cx = P + (i % cols) * (kw + gap), cy = y + Math.floor(i / cols) * (kh + gap);
         rr(cx, cy, kw, kh, 22, RC.card);
         var bad = k[1] === "Vencidas" && k[0] !== "0";
-        txt(k[0], cx + 26, cy + 92, H ? 70 : 68, 300, bad ? RC.bad : RC.ink, "left", kw - 40);
-        txt(k[1], cx + 26, cy + 132, 24, 600, RC.ink);
-        if (k[2]) txt(k[2], cx + 26, cy + 164, 18, 400, RC.muted, "left", kw - 40);
+        txt(k[0], cx + 26, cy + (H ? 82 : 92), H ? 64 : 68, 300, bad ? RC.bad : RC.ink, "left", kw - 40);
+        txt(k[1], cx + 26, cy + (H ? 118 : 132), 24, 600, RC.ink);
+        if (k[2]) txt(k[2], cx + 26, cy + (H ? 146 : 164), 18, 400, RC.muted, "left", kw - 40);
       });
       y += Math.ceil(kpis.length / cols) * (kh + gap) + 34;
 
@@ -864,10 +969,11 @@
         // dos columnas
         var cw = (W - 2 * P - 60) / 2, lx = P, rx = P + cw + 60, ly = y, ry = y;
         ly = section("Por área", lx, ly - 26, cw); ly = bars(d.byParent, lx, ly, cw, 3);
-        ly = section("Por categoría", lx, ly, cw); ly = bars(d.byCat, lx, ly, cw, 3);
+        ly = section("Por categoría", lx, ly, cw); ly = bars(d.byCat, lx, ly, cw, 2);
         ly = section("Por equipo", lx, ly, cw); ly = bars(d.byTeam, lx, ly, cw, 3);
-        ry = section("Principales entregas", rx, ry - 26, cw); ry = items(d.closed, rx, ry, cw, 5, "good");
-        ry = section("Alertas", rx, ry, cw); ry = items(d.overdue, rx, ry, cw, 3, "bad");
+        ry = section("Principales entregas", rx, ry - 26, cw); ry = items(d.closed, rx, ry, cw, 3, "good");
+        ry = section("Retrabajo", rx, ry, cw); ry = rwBlock(rx, ry, cw, true);
+        ry = section("Alertas", rx, ry, cw); ry = items(d.overdue, rx, ry, cw, 2, "bad");
         if (d.stale.length) { txt(d.stale.length + (d.stale.length === 1 ? " tarea abierta sin actualizar" : " tareas abiertas sin actualizar") + " hace más de 14 días", rx, ry + 16, 20, 500, RC.accent2, "left", cw); ry += 40; }
         y = Math.max(ly, ry);
       } else {
@@ -876,11 +982,12 @@
         y = section("Por categoría", P, y, w); y = bars(d.byCat, P, y, w, 6);
         y = section("Por equipo", P, y, w); y = bars(d.byTeam, P, y, w, 6);
         y = section("Principales entregas", P, y, w); y = items(d.closed, P, y, w, 6, "good");
+        y = section("Retrabajo", P, y, w); y = rwBlock(P, y, w, false);
         y = section("Alertas", P, y, w); y = items(d.overdue, P, y, w, 4, "bad");
         if (d.stale.length) { txt(d.stale.length + (d.stale.length === 1 ? " tarea abierta sin actualizar" : " tareas abiertas sin actualizar") + " hace más de 14 días", P, y + 16, 21, 500, RC.accent2, "left", w); y += 44; }
       }
       y += 30;
-      txt("Generado el " + new Date().toLocaleDateString("es-AR") + (o.scope === "mine" ? " · tareas propias" : " · todo el equipo") + (o.personal ? "" : " · sin Personal"), P, y, 18, 400, RC.muted);
+      txt("Generado el " + new Date().toLocaleDateString("es-AR") + (o.team && o.team !== "all" ? " · equipo " + o.team : o.scope === "mine" ? " · tareas propias" : " · todo el equipo") + (o.personal ? "" : " · sin Personal"), P, y, 18, 400, RC.muted);
       return y + P - 20;
     }
     c.width = W; c.height = 4000;
@@ -912,6 +1019,14 @@
         ]),
         seg("Alcance", [["team", "Todo el equipo"], ["mine", "Solo lo mío"]], "scope"),
         seg("Formato", [["v", "Vertical"], ["h", "Horizontal"]], "format"),
+        (function () {
+          var teams = state.teams.slice();
+          state.tasks.forEach(function (t) { if (t.resp && !teams.some(function (x) { return norm(x) === norm(t.resp); })) teams.push(teamOf(t)); });
+          var sel = h("select", { class: "rep-team", "aria-label": "Equipo", onchange: function (e) { rep.team = e.target.value; paint(); } },
+            [h("option", { value: "all", text: "Todos los equipos" })].concat(teams.map(function (x) { return h("option", { value: x, text: "Equipo " + x }); })));
+          sel.value = rep.team || "all";
+          return sel;
+        })(),
         h("label", { class: "rep-check" }, [h("input", { type: "checkbox", checked: rep.personal, onchange: function (e) { rep.personal = e.target.checked; paint(); } }), h("span", { text: "Incluir Personal" })])
       ]);
       var out = drawReport(rep);
@@ -920,7 +1035,8 @@
       img.src = out.canvas.toDataURL("image/png");
       lastBlob = null;
       out.canvas.toBlob(function (b) { lastBlob = b; }, "image/png");
-      info.textContent = out.data.closed.length + " cerradas · " + out.data.open.length + " abiertas · " + hm(out.data.hours) + " h";
+      var nc = out.data.closed.length, no = out.data.open.length;
+      info.textContent = nc + (nc === 1 ? " cerrada · " : " cerradas · ") + no + (no === 1 ? " abierta · " : " abiertas · ") + hm(out.data.hours) + " h" + (out.data.rework.events ? " · " + out.data.rework.events + (out.data.rework.events === 1 ? " retrabajo" : " retrabajos") : "");
     }
     function withBlob(fn) { if (lastBlob) fn(lastBlob); else setTimeout(function () { withBlob(fn); }, 120); }
     var actions = h("div", { class: "row" }, [
@@ -949,6 +1065,129 @@
     paint();
     ready.then(function () { if (!$("scrim").hidden) paint(); });
   }
+
+  /* =========================================================
+     v7 · Equipos, personas y listas compartidas con la planilla
+     ========================================================= */
+  function addToList(kind, v) {
+    v = String(v || "").trim();
+    if (!v) return;
+    var list = kind === "team" ? state.teams : state.people;
+    if (!list.some(function (x) { return norm(x) === norm(v); })) { list.push(v); listsChanged(); }
+  }
+  function listsChanged() { state.listsDirty = true; state.listsVer = (state.listsVer || 0) + 1; syncSoon(); }
+  function teamOf(t) {
+    var v = String(t.resp || "").trim();
+    var hit = state.teams.filter(function (x) { return norm(x) === norm(v); })[0];
+    return hit || (v ? v.charAt(0).toUpperCase() + v.slice(1) : "");
+  }
+  function catsForSheet() { return state.cats.map(function (c) { return { name: c.name, parent: catParent(c), color: c.color }; }); }
+  // Toma las listas de la planilla (si no hay cambios locales pendientes)
+  function adoptLists(l) {
+    if (!l) return;
+    if (Array.isArray(l.reasons) && l.reasons.length) state.lists.reasons = l.reasons.map(String);
+    if (state.listsDirty) return;
+    if (Array.isArray(l.parents) && l.parents.length) state.parents = l.parents.map(String);
+    if (Array.isArray(l.teams) && l.teams.length) state.teams = l.teams.map(String);
+    if (Array.isArray(l.people)) state.people = l.people.map(String);
+    if (Array.isArray(l.cats) && l.cats.length) {
+      var keep = [], extra = false;
+      l.cats.forEach(function (sc) {
+        var name = String(sc.name || "").trim(); if (!name) return;
+        var c = state.cats.filter(function (x) { return norm(x.name) === norm(name); })[0];
+        if (!c) c = { id: slugFor(name, state.cats.concat(keep).map(function (k) { return k.id; })), name: name.slice(0, 24), color: "" };
+        if (sc.parent) c.parent = String(sc.parent);
+        if (/^#[0-9a-f]{6}$/i.test(sc.color || "")) c.color = sc.color;
+        if (!c.color) c.color = nextFreeColor(keep.map(function (k) { return k.color; }));
+        keep.push(c);
+      });
+      // categorías que la planilla no tiene: se quedan solo si alguna tarea las usa (y se suben)
+      state.cats.forEach(function (c) {
+        if (keep.indexOf(c) !== -1) return;
+        if (state.tasks.some(function (t) { return t.cat === c.id; })) { keep.push(c); extra = true; }
+      });
+      state.cats = keep;
+      if (extra) state.listsDirty = true;
+    }
+  }
+
+  /* =========================================================
+     v7 · Retrabajo
+     ========================================================= */
+  function registerRework(t, type, reason, opts) {
+    opts = opts || {};
+    var now = Date.now();
+    var ev = { id: opts.id || ("rw" + now.toString(36) + Math.random().toString(36).slice(2, 6)), at: now, taskId: t.id, task: t.name,
+      type: type, reason: reason || "Sin especificar", team: teamOf(t), owner: t.owner || "", sent: false };
+    if (!state.rw.some(function (e) { return e.id === ev.id; })) state.rw.push(ev);
+    t.rework = (t.rework || 0) + 1;
+    if (!t.rwSince) t.rwSince = now;
+    touch(t); save();
+  }
+  // Pide el motivo. onPick(reason) o onCancel()
+  function askReason(t, type, onPick, onCancel) {
+    var picked = false;
+    var title = type === "reapertura" ? "¿Por qué se reabre?" : "Ronda de cambios";
+    var reasons = (state.lists.reasons && state.lists.reasons.length) ? state.lists.reasons : DEFAULT_LISTS.reasons;
+    var other = h("input", { type: "text", maxlength: "80", placeholder: "Otro motivo…", "aria-label": "Otro motivo" });
+    function go(r) { picked = true; closeSheet(); onPick(r); }
+    var list = h("div", { class: "pick-list" }, reasons.map(function (r) {
+      return h("button", { type: "button", class: "pick-item", onclick: function () { go(r); } }, [h("span", { text: r })]);
+    }).concat([h("button", { type: "button", class: "pick-item muted", onclick: function () { go("Sin especificar"); } }, [h("span", { text: "Sin especificar" })])]));
+    other.addEventListener("keydown", function (e) { if (e.key === "Enter" && other.value.trim()) { e.preventDefault(); go(other.value.trim()); } });
+    openSheet(title, [h("p", { text: t.name + (t.rework ? " · ya tuvo " + t.rework + (t.rework === 1 ? " retrabajo" : " retrabajos") : "") }), list,
+      h("div", { class: "row" }, [other, h("button", { type: "button", class: "pill-btn solid", text: "Usar", onclick: function () { if (other.value.trim()) go(other.value.trim()); else other.focus(); } })]),
+      h("div", { class: "row" }, [h("button", { type: "button", class: "pill-btn", text: "Cancelar", onclick: function () { closeSheet(); } })])]);
+    sheetOnClose = function () { if (!picked && onCancel) onCancel(); };
+  }
+  function reopenWithReason(t, toStatus) {
+    askReason(t, "reapertura", function (reason) {
+      applyStatus(t, toStatus || firstStatus("activa", "Pendiente"));
+      registerRework(t, "reapertura", reason);
+      render();
+    }, function () { render(); });
+  }
+  function reworkMs(t, from, to) { return t.rwSince ? rangeMs(t, Math.max(from, t.rwSince), to) : 0; }
+
+  /* =========================================================
+     v7 · Avisos (notificaciones)
+     ========================================================= */
+  var NOTIF_KEY = "mis-tareas-avisos";
+  function notifCfg() { try { return JSON.parse(localStorage.getItem(NOTIF_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function saveNotifCfg(c) { try { localStorage.setItem(NOTIF_KEY, JSON.stringify(c)); } catch (e) {} }
+  function notifOn() { return "Notification" in window && Notification.permission === "granted" && notifCfg().on !== false; }
+  function notify(title, body, tag) {
+    if (!notifOn()) return;
+    var opts = { body: body, tag: tag || "mis-tareas", icon: "icons/icon-192.png", badge: "icons/icon-192.png" };
+    if (navigator.serviceWorker && navigator.serviceWorker.ready && location.protocol !== "file:") {
+      navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(title, opts); }).catch(function () { try { new Notification(title, opts); } catch (e) {} });
+    } else { try { new Notification(title, opts); } catch (e) {} }
+  }
+  // Una vez por día: lo que vence hoy, mañana y lo vencido (tareas propias)
+  function checkDueNotifs() {
+    var c = notifCfg();
+    if (!notifOn() || c.due === false) return;
+    var today = ymd(Date.now());
+    if (c.lastDue === today) return;
+    var mine = state.tasks.filter(function (t) { return !t.done && !isPaused(t) && isMine(t) && t.dueAt; });
+    var info = mine.map(function (t) { return { t: t, d: dueInfo(t) }; }).filter(function (x) { return x.d && x.d.days <= 1; });
+    var late = info.filter(function (x) { return x.d.days < 0; }), hoy = info.filter(function (x) { return x.d.days === 0; }), man = info.filter(function (x) { return x.d.days === 1; });
+    var parts = [];
+    if (hoy.length) parts.push("Vencen hoy: " + hoy.map(function (x) { return x.t.name; }).slice(0, 3).join(", ") + (hoy.length > 3 ? "…" : ""));
+    if (man.length) parts.push("Mañana: " + man.map(function (x) { return x.t.name; }).slice(0, 3).join(", ") + (man.length > 3 ? "…" : ""));
+    if (late.length) parts.push(late.length + (late.length === 1 ? " tarea vencida" : " tareas vencidas"));
+    c.lastDue = today; saveNotifCfg(c);
+    if (parts.length) notify("Tus vencimientos", parts.join(" · "), "vencimientos");
+  }
+  function requestNotifs() {
+    if (!("Notification" in window)) { notice(IS_IOS ? "En iPhone los avisos funcionan solo con la app instalada en la pantalla de inicio (Compartir → Agregar a inicio)." : "Este navegador no permite avisos."); return Promise.resolve(false); }
+    return Notification.requestPermission().then(function (p) {
+      var c = notifCfg(); c.on = p === "granted"; saveNotifCfg(c);
+      if (p === "granted") { notify("Avisos activados", "Te voy a avisar cuando se cumpla la meta del timer y cuando algo esté por vencer.", "prueba"); }
+      return p === "granted";
+    });
+  }
+  setInterval(function () { if (!document.hidden) checkDueNotifs(); }, 30 * 60000);
 
   /* =========================================================
      Render
@@ -1200,6 +1439,7 @@
       meta.push(h("button", { type: "button", class: "tag-who tag-btn" + (t.resp ? "" : " empty"), title: "Equipo responsable", "aria-label": "Equipo responsable: " + (t.resp || "sin equipo"),
         onclick: function () { openValuePicker(t, "resp"); } }, [h("span", { class: "ti", html: I.users }), h("span", { text: t.resp || "Equipo" })]));
     } else if (due) meta.push(h("span", { class: "tag-due " + due.cls, text: due.txt }));
+    if (t.rework) meta.push(h("span", { class: "tag-rw", title: "Retrabajos: " + t.rework, "aria-label": t.rework + (t.rework === 1 ? " retrabajo" : " retrabajos") }, [h("span", { class: "ti", html: I.redo }), h("span", { text: String(t.rework) })]));
     var extra = [t.deliv, t.note].filter(Boolean).join(" · ");
 
     var main = h("span", { class: "task-name", text: t.name, ondblclick: function () { openTaskSheet(t); } });
@@ -1226,6 +1466,8 @@
         mode === "todo" && !t.done && !paused && mine ? h("button", { type: "button", class: "mini" + (t.runningSince ? " on" : ""), "aria-label": (t.runningSince ? "Pausar el timer de " : "Cronometrar ") + t.name,
           title: t.runningSince ? "Pausar timer" : "Cronometrar", html: t.runningSince ? I.pause : I.play, onclick: function () { toggleRun(t); } }) : null,
         mode === "timer" && !t.done ? h("button", { type: "button", class: "mini", "aria-label": "Terminar " + t.name, title: "Terminar", html: I.check, onclick: function () { setDone(t, true); } }) : null,
+        mode === "todo" && !t.done ? h("button", { type: "button", class: "mini", "aria-label": "Registrar una ronda de cambios en " + t.name, title: "Ronda de cambios", html: I.redo,
+          onclick: function () { askReason(t, "ronda", function (r) { registerRework(t, "ronda", r); render(); }); } }) : null,
         h("button", { type: "button", class: "mini", "aria-label": "Detalle de " + t.name, title: "Detalle", html: I.edit, onclick: function () { openTaskSheet(t); } }),
         mode === "timer" ? h("button", { type: "button", class: "mini", "aria-label": "Corregir el tiempo de " + t.name, title: "Corregir tiempo", html: I.clock,
           onclick: function () { ui.adjusting = ui.adjusting === t.id ? null : t.id; ui.adjVal = ""; render(); } }) : null,
@@ -1252,6 +1494,7 @@
     else if (kind === "status") { opts = state.lists.statuses.map(function (x) { return [x.name, x.name]; }); val = t.status; label = "Estado de " + t.name; }
     else { opts = state.cats.map(function (x) { return [x.id, x.name]; }).concat([["", "Sin categoría"]]); val = catById(t.cat) ? t.cat : ""; label = "Categoría de " + t.name; }
     var s = h("select", { class: "task-cat", "aria-label": label, onchange: function (e) {
+      if (kind === "status" && t.done && statusType(e.target.value) !== "terminada" && !/cancel/i.test(t.status || "")) { reopenWithReason(t, e.target.value); return; }
       if (kind === "prio") t.prio = e.target.value; else if (kind === "status") applyStatus(t, e.target.value); else t.cat = e.target.value;
       touch(t); save(); render();
     } }, opts.map(function (o) { return h("option", { value: o[0], text: o[1] }); }));
@@ -1299,7 +1542,7 @@
 
     if (r) {
       var ms = now - r.runningSince, goal = ui.goal * 60000, over = goal && ms > goal;
-      if (over && !goalFired) { goalFired = true; chime(); }
+      if (over && !goalFired) { goalFired = true; chime(); if (notifCfg().goal !== false) notify("Meta cumplida", ui.goal + " min en “" + r.name + "”. ¿Pausa?", "meta"); }
       if (ui.tab === "timer") {
         hero.classList.toggle("over", !!over);
         if (goal) {
@@ -1341,7 +1584,7 @@
     }
   }
   setInterval(function () { if (running()) tick(false); }, 1000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { render(); checkDueNotifs(); } });
 
   /* ---------- chime when a goal is reached ---------- */
   var audio = null;
@@ -1515,12 +1758,17 @@
   function openSheet(title, nodes) {
     lastFocus = document.activeElement;
     $("sheet").classList.remove("wide");
+    sheetOnClose = null;
     fill($("sheet"), [h("h3", { id: "sheetTitle", text: title })].concat(nodes));
     $("scrim").hidden = false;
     var first = $("sheet").querySelector("input, button");
     if (first) first.focus();
   }
-  function closeSheet() { $("scrim").hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  var sheetOnClose = null;
+  function closeSheet() {
+    $("scrim").hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus();
+    var f = sheetOnClose; sheetOnClose = null; if (f) f();
+  }
   $("scrim").addEventListener("click", function (e) { if (e.target === $("scrim")) closeSheet(); });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
@@ -1665,6 +1913,10 @@
     setup.palette = currentBgId();
     setup.open = -1;
     setup.parents = state.parents.slice();
+    setup.teams = state.teams.slice(); setup.people = state.people.slice();
+    setup.listsSnap = JSON.stringify([state.parents, catsForSheet(), state.teams, state.people]);
+    renderPeopleLists();
+    renderNotifCard();
     if (editing || state.tasks.length) {
       setup.cats = state.cats.map(function (c) { return { id: c.id, name: c.name, color: c.color, parent: catParent(c) }; });
     } else {
@@ -1856,6 +2108,44 @@
   });
 
   $("obAddCat").addEventListener("click", function () { addSetupCat($("obNewCat").value); });
+  /* ---------- equipos y personas ---------- */
+  function renderPeopleLists() {
+    [["team", "obTeams"], ["person", "obPeople"]].forEach(function (k) {
+      var list = k[0] === "team" ? setup.teams : setup.people;
+      fill($(k[1]), list.map(function (v, i) {
+        return h("span", { class: "chip parent-edit" }, [h("span", { text: v }),
+          h("button", { type: "button", class: "chip-x", "aria-label": "Sacar " + v, html: I.x, onclick: function () { list.splice(i, 1); renderPeopleLists(); } })]);
+      }));
+    });
+  }
+  function addPeople(kind) {
+    var inp = $(kind === "team" ? "obNewTeam" : "obNewPerson"), v = inp.value.trim().slice(0, 40);
+    if (!v) { inp.focus(); return; }
+    var list = kind === "team" ? setup.teams : setup.people;
+    if (!list.some(function (x) { return norm(x) === norm(v); })) list.push(v);
+    inp.value = ""; renderPeopleLists(); inp.focus();
+  }
+  $("obAddTeam").addEventListener("click", function () { addPeople("team"); });
+  $("obAddPerson").addEventListener("click", function () { addPeople("person"); });
+  $("obNewTeam").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addPeople("team"); } });
+  $("obNewPerson").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addPeople("person"); } });
+
+  /* ---------- avisos ---------- */
+  function renderNotifCard() {
+    var c = notifCfg(), sup = "Notification" in window, perm = sup ? Notification.permission : "unsupported";
+    $("obNotifGoal").checked = c.goal !== false; $("obNotifDue").checked = c.due !== false;
+    $("obNotifBtn").hidden = perm === "granted" || perm === "unsupported";
+    $("obNotifTest").hidden = perm !== "granted";
+    $("obNotifStatus").textContent = perm === "granted" ? "Avisos activados en este dispositivo."
+      : perm === "denied" ? "El navegador tiene los avisos bloqueados para esta app: habilitalos desde el candado de la barra de direcciones (o en Ajustes del celu) y volvé a abrirla."
+      : perm === "unsupported" ? (IS_IOS ? "En iPhone, los avisos funcionan solo con la app instalada en la pantalla de inicio (Compartir → Agregar a inicio) y abierta desde ahí." : "Este navegador no permite avisos.")
+      : "Todavía no activaste los avisos en este dispositivo.";
+  }
+  $("obNotifBtn").addEventListener("click", function () { requestNotifs().then(renderNotifCard); });
+  $("obNotifTest").addEventListener("click", function () { notify("Prueba de aviso", "Así te van a llegar los avisos de Mis tareas.", "prueba"); });
+  $("obNotifGoal").addEventListener("change", function (e) { var c = notifCfg(); c.goal = e.target.checked; saveNotifCfg(c); });
+  $("obNotifDue").addEventListener("change", function (e) { var c = notifCfg(); c.due = e.target.checked; saveNotifCfg(c); });
+
   function addParent() {
     var v = $("obNewParent").value.trim().slice(0, 24);
     if (!v) { $("obNewParent").focus(); return; }
@@ -1897,6 +2187,8 @@
     next.forEach(function (c) { if (!c.id) { c.id = slugFor(c.name, keepIds); keepIds.push(c.id); } });
     state.cats = next;
     state.parents = setup.parents.length ? setup.parents.slice() : DEFAULT_PARENTS.slice();
+    state.teams = setup.teams.slice(); state.people = setup.people.slice();
+    if (JSON.stringify([state.parents, catsForSheet(), state.teams, state.people]) !== setup.listsSnap) listsChanged();
     state.profile = cleanProfile({ name: $("obName").value.trim().slice(0, 30), bg: setup.palette, setupAt: (state.profile && state.profile.setupAt) || Date.now(),
       report: { title: $("obRepTitle").value.trim(), subtitle: $("obRepSub").value.trim(), format: $("obRepFormat").value, scope: $("obRepScope").value, personal: $("obRepPersonal").checked } });
     rep = null;
@@ -2055,6 +2347,7 @@
   render();
   if (!state.profile) openSetup(false);
   else if (syncOn()) setTimeout(syncNow, 400);
+  setTimeout(checkDueNotifs, 3000);
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

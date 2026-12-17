@@ -1,5 +1,21 @@
 # Conectar Mis tareas con tu Google Sheet
 
+## ¿Ya la tenías conectada? Actualizar a la versión 7 (5 minutos)
+
+1. Copiá tu clave actual: en Apps Script, línea `const CLAVE = '…';`. La vas a necesitar.
+2. Borrá todo el código y pegá el nuevo `apps-script/Code.gs`.
+3. Volvé a poner tu clave en la línea `const CLAVE`, exactamente igual que antes, y guardá.
+4. Arriba elegí la función **configurar** y tocá **Ejecutar**. Si pide permisos, aceptalos como la primera vez.
+   - En **Listas** aparecen las columnas nuevas: Categoría madre, Categoría, Madre, Color, Equipos, Personas y Motivos de retrabajo, con valores iniciales.
+   - En **Tareas** aparece la columna **Retrabajos** (S) y desplegables en TAG, Responsable y Quién lo lleva.
+   - Se crea la pestaña **Retrabajos**, con el historial.
+   - No se borra nada de lo que ya tenías.
+5. **Implementar → Gestionar implementaciones →** lápiz **→ Versión: Nueva versión → Implementar.** La dirección es la misma: no hay que tocar nada en la app.
+6. Abrí la app y tocá la nube para sincronizar.
+
+---
+
+
 Tiempo estimado: 10 minutos, una sola vez.
 
 Al terminar, lo que cambies en la app se ve en la planilla y lo que cargues en la planilla aparece en la app, en el celu y en la compu.
@@ -39,7 +55,7 @@ Para probarla, pegá esa dirección en el navegador: tiene que mostrar un texto 
 
 ## Paso 4 · Conectar la app
 
-1. En la app, tocá el engranaje y andá a **Configuración → 05 Planilla de Google**.
+1. En la app, tocá el engranaje y andá a **Configuración → 07 Planilla de Google**.
 2. Pegá la **dirección** y la **clave**.
 3. En "Tu nombre en Quién lo lleva" poné **Dani**, exactamente como figura en la planilla.
 4. Tocá **Conectar y sincronizar** y después **Guardar**.
