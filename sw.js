@@ -1,6 +1,6 @@
 /* Service worker: deja la app disponible sin conexión.
    Cuando publiques cambios, subí el número de versión para que se actualice. */
-var VERSION = "mis-tareas-v7";
+var VERSION = "mis-tareas-v9-bento";
 var SHELL = [
   "./",
   "index.html",

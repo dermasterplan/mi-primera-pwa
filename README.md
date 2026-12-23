@@ -2,6 +2,15 @@
 
 Pendientes por voz y timer por tarea, en una sola app instalable.
 
+## Novedades v4 bento
+
+- Menú flotante abajo (Pendientes, Timer, Reporte, Configuración) y botón **+** naranja.
+- **+**: un toque abre la carga; mantenerlo apretado arranca el dictado.
+- Carga en ventana con categoría, fecha, prioridad, persona, equipo, entregable y nota. En Configuración → "Carga de tareas" se puede cambiar por una barra rápida (con los mismos cinco campos).
+- Dictado: entiende "urgente", "importante", "prioridad media", "persona Ana", "para Ana", "equipo Trade", "para el viernes", "mañana", "el 15 de enero", "entrega el 30/12".
+- Pantalla principal en bento: en curso / progreso, por hacer, hechas y banda de urgentes (filtra al tocarla).
+- Estilo Cálido rehecho según el sistema Warm Organic UI (Plus Jakarta Sans, cards planas, chips ámbar, texto grafito sobre naranja).
+
 ## Qué hay en la carpeta
 
 | Archivo | Para qué sirve |
